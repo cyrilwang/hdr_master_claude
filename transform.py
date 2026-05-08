@@ -22,11 +22,21 @@ def process_canon_raw(input_path, output_dir):
             output_color=rawpy.ColorSpace.sRGB
         )
     
-    # 2. 自動曝光計算 (Auto-Exposure Calculation)
-    percentile_999 = np.percentile(rgb_16, 99.9)
-    scaling_factor = 65535.0 / percentile_999
+    # 2. 智慧測光與自動參數計算 (Smart Metering)
+    # 找出黑階 (0.1%) 與高光 (99.9%) 點
+    p01 = np.percentile(rgb_16, 0.1)
+    p999 = np.percentile(rgb_16, 99.9)
     
-    rgb_16_scaled = (rgb_16.astype(np.float32) * scaling_factor).clip(0, 65535).astype(np.uint16)
+    # [Auto Black Level] 扣除黑階，消除白霧感並壓實陰影
+    # 使用 np.maximum 確保不會出現負數
+    rgb_16_normalized = np.maximum(rgb_16.astype(np.float32) - p01, 0)
+    
+    # [Auto Exposure] 根據扣除黑階後的範圍重新計算縮放係數
+    # 目標是將最高光點精確映射至 65535
+    normalized_peak = p999 - p01
+    scaling_factor = 65535.0 / normalized_peak
+    
+    rgb_16_scaled = (rgb_16_normalized * scaling_factor).clip(0, 65535).astype(np.uint16)
     
     # 暫存 16-bit TIFF
     temp_tiff = f"{filename}_temp.tiff"
