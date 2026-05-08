@@ -1,0 +1,19 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Data & Large Files
+samples/
+output/
+*.tiff
+*.CR3
+*.JPG
+*.avif
+
+# Test & Debug
+test_*.jpg
+compare_quality.py
+
+# OS
+.DS_Store
